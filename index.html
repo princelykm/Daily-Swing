@@ -14,7 +14,7 @@ h1{font-size:18px;font-weight:500;margin-bottom:14px;color:#fff;letter-spacing:0
 .top button.primary{background:#2563eb;border-color:#2563eb;color:#fff}
 .top button.primary:hover{background:#1d4ed8}
 .top select{padding:6px 10px;border:1px solid #444;border-radius:6px;background:#2a2a3e;color:#e0e0e0;font-size:12px;max-width:220px}
-.info{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.info{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .ic{background:#2a2a3e;border-radius:6px;padding:8px 10px}
 .ic .lb{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px}
 .ic .vl{font-size:16px;font-weight:500}
@@ -25,17 +25,18 @@ canvas{width:100%;border-radius:8px;background:#16162a;border:1px solid #333}
 .ti .rw{display:flex;justify-content:space-between;padding:3px 0}
 .ti .k{color:#888}
 .sp{display:flex;align-items:center;gap:6px;font-size:12px;color:#888;margin-left:auto}
-.sp input{width:70px}
+.sp input[type=range]{width:70px}
+.sinput{width:85px;padding:3px 6px;border:1px solid #444;border-radius:4px;background:#2a2a3e;color:#e0e0e0;font-size:12px}
 .pill{display:inline-block;padding:1px 8px;border-radius:4px;font-size:11px;font-weight:500}
 .pill.long{background:#14532d;color:#22c55e}.pill.short{background:#450a0a;color:#ef4444}
 .pill.stopped{background:#451a03;color:#f97316}
 .pill.flat{background:#333;color:#888}
 .pb{height:3px;background:#333;border-radius:2px;margin-bottom:10px}
 .pb .br{height:100%;background:#2563eb;border-radius:2px;transition:width .05s}
-.tl{margin-top:10px;max-height:160px;overflow-y:auto}
+.tl{margin-top:10px;max-height:220px;overflow-y:auto}
 .tl table{width:100%;border-collapse:collapse;font-size:11px}
-.tl th{color:#666;font-weight:400;text-align:left;padding:3px 6px;border-bottom:1px solid #333}
-.tl td{padding:3px 6px;border-bottom:1px solid #222}
+.tl th{color:#666;font-weight:400;text-align:left;padding:4px 6px;border-bottom:1px solid #333}
+.tl td{padding:4px 6px;border-bottom:1px solid #222}
 #loading{text-align:center;padding:40px;color:#888;font-size:14px}
 </style>
 </head><body>
@@ -53,16 +54,18 @@ canvas{width:100%;border-radius:8px;background:#16162a;border:1px solid #333}
 <button id="nextDay">Day&#9654;</button>
 <button id="nextTrade">&#9654;&#9654;</button>
 <select id="jumpTrade"></select>
-<div class="sp"><span>Acct $</span><input type="number" id="acctInput" value="260000" min="1000" step="1000" style="width:85px;padding:3px 6px;border:1px solid #444;border-radius:4px;background:#2a2a3e;color:#e0e0e0;font-size:12px"><label style="margin-left:6px;cursor:pointer"><input type="checkbox" id="compoundChk" style="margin-right:3px">Compound</label></div>
-<div class="sp"><span>Speed</span><input type="range" min="10" max="500" value="100" id="spd" step="10"><span id="sv">100ms</span></div>
+<div class="sp"><span>Acct $</span><input type="number" id="acctInput" value="260000" min="1000" step="1000" class="sinput"><label style="margin-left:6px;cursor:pointer"><input type="checkbox" id="compoundChk" style="margin-right:3px">Compound</label></div>
+<div class="sp"><span>Speed</span><input type="range" min="10" max="1000" value="100" id="spd" step="10"><span id="sv">100ms</span></div>
 </div>
 <div class="info">
 <div class="ic"><div class="lb">Date / Time</div><div class="vl" id="iDt">-</div></div>
-<div class="ic"><div class="lb">ES price</div><div class="vl" id="iP">-</div></div>
+<div class="ic"><div class="lb">ES Price</div><div class="vl" id="iP">-</div></div>
+<div class="ic"><div class="lb">M0</div><div class="vl" id="iM0">-</div></div>
 <div class="ic"><div class="lb">M3</div><div class="vl" id="iM3">-</div></div>
 <div class="ic"><div class="lb">Position</div><div class="vl" id="iTrade">-</div></div>
 <div class="ic"><div class="lb">Open P&L</div><div class="vl" id="iPnl">-</div></div>
 <div class="ic"><div class="lb">Cumulative</div><div class="vl" id="iCum">-</div></div>
+<div class="ic"><div class="lb">YTD P&L</div><div class="vl" id="iYtd">-</div></div>
 <div class="ic"><div class="lb">Account</div><div class="vl" id="iAcct">-</div></div>
 </div>
 <canvas id="chart" height="420"></canvas>
@@ -122,11 +125,16 @@ if(i%20===0){cx.fillStyle='#444';cx.font='9px sans-serif';cx.textAlign='center';
 const cP=bars[ci].c,cY=pY(cP);cx.strokeStyle='#ffffff30';cx.lineWidth=.5;cx.setLineDash([2,2]);cx.beginPath();cx.moveTo(cL,cY);cx.lineTo(cR,cY);cx.stroke();cx.setLineDash([])
 }
 
+function getYear(bi){return '20'+bars[bi].dt.substring(6,8)}
+
 function upd(){
 const b=bars[ci];
 document.getElementById('iDt').textContent=b.dt;
 document.getElementById('iP').textContent=b.c.toLocaleString();
 document.getElementById('pbar').style.width=(ci/(bars.length-1)*100)+'%';
+const m0el=document.getElementById('iM0');
+if(b.m0&&b.m0!==0){m0el.textContent=b.m0>0?'Up':'Down';m0el.className='vl '+(b.m0>0?'m3up':'m3dn')}
+else{m0el.textContent='-';m0el.className='vl fl'}
 const m3el=document.getElementById('iM3');
 m3el.textContent=b.m3||'-';
 m3el.className='vl '+(b.m3==='Up'?'m3up':b.m3==='Down'?'m3dn':'fl');
@@ -144,13 +152,17 @@ if(at.length){pe.textContent=(opnl>=0?'+':'')+opnl.toFixed(2);pe.className='vl '
 else{pe.textContent='-';pe.className='vl fl'}
 let cum=0;trades.forEach(t=>{if(t.xi<=ci)cum+=t.pnl});cum+=opnl;
 const ce=document.getElementById('iCum');ce.textContent=(cum>=0?'+':'')+cum.toFixed(0)+' pts';ce.className='vl '+(cum>=0?'g':'r');
+const curYear=getYear(ci);
+let ytd=0;trades.forEach(t=>{if(t.xi<=ci&&getYear(t.ei).substring(2)===curYear.substring(2))ytd+=t.pnl});
+if(at.length){at.forEach(t=>{if(getYear(t.ei).substring(2)===curYear.substring(2)){const rawPnl=t.dir==='Long'?b.c-t.ep:t.ep-b.c;ytd+=rawPnl}})}
+const ye=document.getElementById('iYtd');ye.textContent=(ytd>=0?'+':'')+ytd.toFixed(0)+' pts';ye.className='vl '+(ytd>=0?'g':'r');
 const cfg=D.config||{stopPct:3,riskPct:2,startingAccount:260000};
 const acctBase=parseInt(document.getElementById('acctInput').value)||cfg.startingAccount;const ptsPerContract=5;
 const compound=document.getElementById('compoundChk').checked;
-let acctVal=acctBase;let dollarPnl=0;
-trades.forEach(t=>{if(t.xi<=ci){const sizeAcct=compound?acctVal:acctBase;const sd=Math.abs(t.sp-t.ep);const rd=sizeAcct*(cfg.riskPct/100);const nc=Math.max(1,Math.floor(rd/(sd*ptsPerContract)));const dp=t.pnl*nc*ptsPerContract;acctVal+=dp;dollarPnl+=dp}});
+let acctVal=acctBase;
+trades.forEach(t=>{if(t.xi<=ci){const sizeAcct=compound?acctVal:acctBase;const sd=Math.abs(t.sp-t.ep);const rd=sizeAcct*(cfg.riskPct/100);const nc=Math.max(1,Math.floor(rd/(sd*ptsPerContract)));const dp=t.pnl*nc*ptsPerContract;acctVal+=dp}});
 const ae=document.getElementById('iAcct');
-if(at.length){const t=at[0];const stopDist=Math.abs(t.sp-t.ep);const riskDollars=acctVal*(cfg.riskPct/100);const contracts=Math.max(1,Math.floor(riskDollars/(stopDist*ptsPerContract)));ae.textContent='$'+Math.round(acctVal).toLocaleString()+' ('+contracts+' MES)';ae.className='vl '+(acctVal>=acctBase?'g':'r')}
+if(at.length){const t=at[0];const stopDist=Math.abs(t.sp-t.ep);const riskDollars=(compound?acctVal:acctBase)*(cfg.riskPct/100);const contracts=Math.max(1,Math.floor(riskDollars/(stopDist*ptsPerContract)));ae.textContent='$'+Math.round(acctVal).toLocaleString()+' ('+contracts+' MES)';ae.className='vl '+(acctVal>=acctBase?'g':'r')}
 else{ae.textContent='$'+Math.round(acctVal).toLocaleString();ae.className='vl '+(acctVal>=acctBase?'g':'r')}
 const posEl=document.getElementById('iTrade');
 if(at.length){
@@ -165,11 +177,14 @@ at.forEach(t=>{
 const rawPnl=t.dir==='Long'?b.c-t.ep:t.ep-b.c;
 const hold=ci-t.ei;
 const cls=t.dir.toLowerCase();
+let curDD=0;
+for(let bi=t.ei+1;bi<=ci;bi++){const bar=bars[bi];const dd=t.dir==='Long'?t.ep-bar.l:bar.h-t.ep;if(dd>curDD)curDD=dd}
 html+='<div class="rw"><span class="k">Position</span><span class="pill '+cls+'">'+t.dl+'</span></div>';
 html+='<div class="rw"><span class="k">Entry</span><span>'+t.ep.toLocaleString()+' ('+bars[t.ei].dt+')</span></div>';
 html+='<div class="rw"><span class="k">Stop (3%)</span><span class="r">'+t.sp.toLocaleString()+'</span></div>';
 html+='<div class="rw"><span class="k">Hold</span><span>'+Math.round(hold/24)+' days ('+hold+' bars)</span></div>';
-const stopDist=Math.abs(t.sp-t.ep);const riskD=acctVal*(cfg.riskPct/100);const cts=Math.max(1,Math.floor(riskD/(stopDist*ptsPerContract)));
+html+='<div class="rw"><span class="k">Max DD</span><span class="r">-'+curDD.toFixed(2)+' pts ('+(curDD/t.ep*100).toFixed(1)+'%)</span></div>';
+const sizeAcct=compound?acctVal:acctBase;const stopDist=Math.abs(t.sp-t.ep);const riskD=sizeAcct*(cfg.riskPct/100);const cts=Math.max(1,Math.floor(riskD/(stopDist*ptsPerContract)));
 html+='<div class="rw"><span class="k">Size (2% risk)</span><span>'+cts+' MES × $'+ptsPerContract+'/pt</span></div>';
 html+='<div class="rw"><span class="k">Open P&L</span><span class="'+(rawPnl>=0?'g':'r')+'">'+(rawPnl>=0?'+':'')+rawPnl.toFixed(2)+' pts ($'+(rawPnl*cts*ptsPerContract>=0?'+':'')+Math.round(rawPnl*cts*ptsPerContract).toLocaleString()+')</span></div>';
 if(at.length>1)html+='<hr style="border:none;border-top:1px solid #333;margin:4px 0">'});
@@ -182,11 +197,15 @@ html+='<div class="rw"><span class="k">Result</span><span class="'+(t.pnl>=0?'g'
 else{html='<span class="fl">No active position</span>'}}
 document.getElementById('tradeInfo').innerHTML=html;
 const comp=trades.filter(t=>t.xi<=ci);
-if(comp.length){let tb='<table><tr><th>#</th><th>Position</th><th>P&L</th><th>Note</th></tr>';
+if(comp.length){let tb='<table><tr><th>#</th><th>Position</th><th>Entry</th><th>Days</th><th>P&L</th><th>Max DD</th><th>Note</th></tr>';
 comp.slice(-8).reverse().forEach((t,i)=>{
 const cls=t.dir.toLowerCase();
+const days=t.days||Math.round((t.xi-t.ei)/24);
 tb+='<tr><td>'+(comp.length-i)+'</td><td><span class="pill '+cls+'">'+t.dl+'</span></td>';
+tb+='<td>'+bars[t.ei].dt.substring(0,8)+'</td>';
+tb+='<td>'+days+'d</td>';
 tb+='<td class="'+(t.pnl>=0?'g':'r')+'">'+(t.pnl>=0?'+':'')+t.pnl.toFixed(2)+'</td>';
+tb+='<td class="r">-'+(t.mdd||0).toFixed(0)+'</td>';
 tb+='<td>'+(t.st?'<span class="pill stopped">Stopped</span>':'')+'</td></tr>'});
 tb+='</table>';document.getElementById('tradeList').innerHTML=tb}
 }
